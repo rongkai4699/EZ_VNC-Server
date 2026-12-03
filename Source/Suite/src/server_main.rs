@@ -3,6 +3,7 @@
 #[cfg(not(target_feature = "crt-static"))]
 compile_error!("Build from Suite directory to enable portable static CRT");
 mod app;
+mod config_file;
 // The Server never opens authenticated AD Gateway client connections.
 mod ad_access {
     pub fn connect(
@@ -36,10 +37,26 @@ mod tickets;
 mod tray_bootstrap;
 mod wire;
 use app::*;
+fn default_config() -> Result<serde_json::Value, String> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("OUT_DIR"),
+        "/default-server.json"
+    )))
+    .map_err(|error| error.to_string())?;
+    config["Password"] = security::random_key()[..8].into();
+    Ok(config)
+}
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let result = (|| -> Result<(), String> {
-        let mut spec = AppSpec::load(&args)?;
+        let interactive = !args.iter().any(|arg| {
+            matches!(
+                arg.as_str(),
+                "--service" | "--manage" | "--tray" | "--audio-fixture"
+            )
+        });
+        let initializer = interactive.then_some(default_config as config_file::InitialConfig);
+        let mut spec = AppSpec::load(&args, initializer)?;
         crate::language::initialize(&spec.dir);
         if args.iter().any(|v| v == "--service") {
             return service::dispatch(spec);
@@ -100,7 +117,7 @@ fn main() {
         if args.is_empty() {
             native_ui::message("VNC Server", &error);
         }
-        if let Ok(spec) = AppSpec::load(&args) {
+        if let Ok(spec) = AppSpec::load(&args, None) {
             spec.log(&error);
         }
         std::process::exit(1);

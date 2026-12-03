@@ -25,8 +25,8 @@ Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控
 
 ## 快速部署
 
-1. 解壓縮完整資料夾，將 `config.example.json` 複製為 `config.json`。
-2. 在 `config.json` 設定專用的 VNC 密碼，執行 `VNC123-Server.exe`，再依 Windows UAC 提示啟動服務。
+1. 解壓縮 ZIP 並執行 `VNC123-Server.exe`，首次開啟會自動建立含隨機 VNC 密碼的 `config.json`。
+2. 可在視窗查看或修改 VNC 密碼，再按「啟動」並依 Windows UAC 提示授權。
 3. 從 VNC123-Viewer 新增 Server 主機及 VNC 連線埠，使用剛設定的密碼連線。
 
 | 連線 | 預設 TCP 埠 |

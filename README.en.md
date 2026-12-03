@@ -23,8 +23,8 @@ Choose **繁體中文** or **English** from the top-right menu. Traditional Chin
 
 ## Quick start
 
-1. Extract the full ZIP and copy `config.example.json` to `config.json`.
-2. Set your VNC password in `config.json`, open `VNC123-Server.exe`, and approve the Windows UAC prompt when starting the service.
+1. Extract the ZIP and open `VNC123-Server.exe`. The first launch creates `config.json` with a random VNC password.
+2. View or change the VNC password in the window, then start the service and approve the Windows UAC prompt.
 3. In VNC123-Viewer, add the Server hostname and VNC port, then connect with the password you set.
 
 | Connection | Default TCP port |
