@@ -17,6 +17,7 @@ mod ad_access {
 mod audio;
 mod book;
 mod elevation;
+mod installed;
 mod l10n;
 mod language;
 mod logging;
@@ -55,6 +56,9 @@ fn main() {
                 "--service" | "--manage" | "--tray" | "--audio-fixture"
             )
         });
+        if interactive && installed::elevate_if_needed(&args)? {
+            return Ok(());
+        }
         let initializer = interactive.then_some(default_config as config_file::InitialConfig);
         let mut spec = AppSpec::load(&args, initializer)?;
         crate::language::initialize(&spec.dir);

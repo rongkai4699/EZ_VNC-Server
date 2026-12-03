@@ -9,7 +9,9 @@
 
 Windows x64 的可攜式遠端桌面服務，以 UltraVNC 1.8.3.1 為桌面核心，提供遠端畫面、鍵盤滑鼠控制。搭配 EZ_VNC-Viewer 時，可在通過 VNC 驗證後自動傳送遠端 Windows 的系統播放聲音。
 
-**[下載 Windows x64](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip)** · [Releases 與 SHA-256](https://github.com/rongkai4699/EZ_VNC-Server/releases) · [建置狀態](https://github.com/rongkai4699/EZ_VNC-Server/actions/workflows/release.yml)
+**[下載 Windows 安裝檔](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-Setup-win-x64.exe)** · [便攜 ZIP](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip) · [Releases 與 SHA-256](https://github.com/rongkai4699/EZ_VNC-Server/releases) · [建置狀態](https://github.com/rongkai4699/EZ_VNC-Server/actions/workflows/release.yml)
+
+安裝檔需系統管理員權限，並會建立開始功能表捷徑。服務在程式內按「啟動」時才註冊。更新前請先停止服務；若曾註冊服務，解除安裝前請在程式內按「刪除服務」。原安裝資料夾的設定會保留。
 
 ![Server 管理介面顯示服務狀態、IP、VNC 埠、密碼欄位及音訊埠](docs/screenshots/main-window.jpg)
 

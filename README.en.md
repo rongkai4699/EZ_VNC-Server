@@ -9,7 +9,9 @@
 
 A portable Windows x64 remote desktop server built on the UltraVNC 1.8.3.1 desktop engine. It provides screen sharing and keyboard and mouse control. With EZ_VNC-Viewer, it can also stream Windows system playback audio after VNC authentication.
 
-**[Download Windows x64](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip)** · [Releases and SHA-256](https://github.com/rongkai4699/EZ_VNC-Server/releases) · [Build status](https://github.com/rongkai4699/EZ_VNC-Server/actions/workflows/release.yml)
+**[Download Windows setup](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-Setup-win-x64.exe)** · [Portable ZIP](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip) · [Releases and SHA-256](https://github.com/rongkai4699/EZ_VNC-Server/releases) · [Build status](https://github.com/rongkai4699/EZ_VNC-Server/actions/workflows/release.yml)
+
+Setup requires administrator privileges and adds a Start menu shortcut. Choose Start in the manager to register the service. Stop the service before upgrading. If you registered it, choose Delete service before uninstalling. Setup preserves configuration in the installation directory.
 
 ![EZ_VNC-Server window with the English language option selected](docs/screenshots/main-window.en.jpg)
 

@@ -48,7 +48,15 @@ impl AppSpec {
             .parent()
             .ok_or("Missing executable directory")?
             .to_path_buf();
-        let config = crate::config_file::load(&dir.join("config.json"), initial_config)?;
+        // The installed tray only exposes service status and opens the elevated manager.
+        // It does not need access to the protected server configuration.
+        let installed_tray = args.iter().any(|arg| arg == "--tray")
+            && dir.join("ez-vnc-installed.ini").is_file();
+        let config = if installed_tray {
+            serde_json::json!({"Role": "S"})
+        } else {
+            crate::config_file::load(&dir.join("config.json"), initial_config)?
+        };
         let role = config["Role"]
             .as_str()
             .ok_or("config.json 缺少 Role")?

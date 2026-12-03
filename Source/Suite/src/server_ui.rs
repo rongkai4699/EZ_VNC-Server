@@ -23,6 +23,8 @@ struct Form {
     tray: server_tray::Tray,
     taskbar_created: u32,
     hidden: bool,
+    installed_manager: bool,
+    installed_tray: bool,
     active: bool,
     seen_active: bool,
     startup_deadline: std::time::Instant,
@@ -56,6 +58,8 @@ impl Form {
             tray: server_tray::Tray::new(null_mut()),
             taskbar_created: 0,
             hidden: false,
+            installed_manager: false,
+            installed_tray: false,
             active: false,
             seen_active: false,
             startup_deadline: std::time::Instant::now() + std::time::Duration::from_secs(30),
@@ -85,6 +89,13 @@ impl Form {
     }
 }
 unsafe fn show_manager(form: &mut Form) {
+    if form.installed_tray {
+        let service = form.spec.custom_name.then_some(form.spec.name.as_str());
+        if let Err(error) = crate::installed::open_manager(&form.spec.exe, service) {
+            ui::message(TITLE, &error);
+        }
+        return;
+    }
     form.hidden = false;
     ShowWindow(
         form.hwnd,
@@ -328,7 +339,7 @@ unsafe fn refresh(form: &mut Form) {
         form.active =
             a || audio.state == SERVICE_START_PENDING || audio.state == SERVICE_STOP_PENDING;
         form.seen_active |= form.active;
-        form.tray.sync(form.active);
+        form.tray.sync(form.active && !form.installed_manager);
         ui::enable(form.start, !form.busy && !pending);
         ui::enable(
             form.delete,
@@ -554,7 +565,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
             0
         }
         WM_CLOSE => {
-            if f.active || f.busy {
+            if f.busy || (f.active && !f.installed_manager) {
                 f.hidden = true;
                 ShowWindow(hwnd, SW_HIDE);
                 probe(f);
@@ -580,16 +591,27 @@ pub fn run_tray(spec: AppSpec) -> Result<(), String> {
     run_mode(spec, true)
 }
 fn run_mode(spec: AppSpec, hidden: bool) -> Result<(), String> {
-    let Some(mut instance) = crate::single_instance::server(&spec.name, !hidden)? else {
+    let installed = crate::installed::uses_protected_directory(&spec.exe);
+    let installed_manager = installed && !hidden;
+    let instance_name = if installed_manager {
+        format!("{}-installed-manager", spec.name)
+    } else {
+        spec.name.clone()
+    };
+    let Some(mut instance) = crate::single_instance::server(&instance_name, !hidden)? else {
         return Ok(());
     };
     // Keep this marker alive for the UI lifetime, including close-to-tray.
     // The service uses it to recognize manually opened managers too.
-    let _presence = match crate::tray_bootstrap::Presence::publish(&spec) {
-        Ok(marker) => Some(marker),
-        Err(error) => {
-            spec.log(&error);
-            None
+    let _presence = if installed_manager {
+        None
+    } else {
+        match crate::tray_bootstrap::Presence::publish(&spec) {
+            Ok(marker) => Some(marker),
+            Err(error) => {
+                spec.log(&error);
+                None
+            }
         }
     };
     unsafe {
@@ -598,6 +620,8 @@ fn run_mode(spec: AppSpec, hidden: bool) -> Result<(), String> {
         let dpi = GetDpiForSystem().max(96);
         let mut form = Form::new(spec, dpi);
         form.hidden = hidden;
+        form.installed_manager = installed_manager;
+        form.installed_tray = installed && hidden;
         form.probe = form.spec.custom_name && std::env::args().any(|arg| arg == "--tray-probe");
         let hwnd = ui::window(
             "VncSuiteServer",
