@@ -7,7 +7,7 @@
 
 # VNC123-Server
 
-A portable Windows x64 VNC desktop server for remote display, keyboard and mouse control, and system audio when paired with VNC123-Viewer.
+A portable Windows x64 remote desktop server built on the UltraVNC 1.8.3.1 desktop engine. It provides screen sharing and keyboard and mouse control. With VNC123-Viewer, it can also stream Windows system playback audio after VNC authentication.
 
 **[Download Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VNC123-Server-win-x64.zip)** · [Releases and SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [Build status](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
 
@@ -20,6 +20,19 @@ Choose **繁體中文** or **English** from the top-right menu. Traditional Chin
 - The UltraVNC core provides remote desktop display and keyboard and mouse input.
 - When paired with VNC123-Viewer, the Server can send system audio after VNC authentication.
 - The control panel starts, stops, and removes the Windows services and opens logs.
+
+## UltraVNC engine and client compatibility
+
+The official **UltraVNC 1.8.3.1** engine (`winvnc.exe`) supplies the remote desktop and input handling. The VNC123 Windows service handles external VNC connections and audio. [UltraVNC upstream source](https://github.com/ultravnc/UltraVNC/commit/92bb19b9eb01b043bf84172dfa493cd7b9341076)
+
+UltraVNC Viewer and other viewers that negotiate standard RFB and VNC password authentication can use the basic desktop and controls. Third-party client compatibility depends on version, authentication, and encryption settings. VNC123 system audio requires VNC123-Viewer. [RFB protocol](https://datatracker.ietf.org/doc/html/rfc6143)
+
+## System audio
+
+When Server audio is enabled, [VNC123-Viewer](https://github.com/s46991555/VNC123-Viewer) plays audio from the remote Windows machine after successful VNC authentication. Audio is a one-way stream from the Server's default playback device to the Viewer.
+
+- On direct connections, the Viewer needs access to the Server's desktop TCP port (default `5900`) and audio TCP port (default `5910`). The Server advertises the audio port after authentication.
+- Through Gateway, Agent, and UltraVNC Mode I Repeater, the Viewer opens separate desktop and audio connections through the same Gateway entry point. The Repeater needs access to both Server ports.
 
 ## Quick start
 

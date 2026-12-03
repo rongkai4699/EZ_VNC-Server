@@ -119,8 +119,8 @@ IP 更新不會覆蓋尚未套用的密碼或埠號。密碼仍維持明碼顯�
 網路與相容性
 - 對外 VNC 預設 TCP 5900；音訊預設 TCP 5910，由握手自動告知 Viewer，Viewer 不需填音訊埠。
 - 直接連線需讓 Viewer 可以連到上述兩個對外埠。也可以透過現有 Gateway／Agent／Mode I Repeater。
-- 第三方 UltraVNC／RealVNC Viewer 提供畫面與控制，不提供其專有聲音功能。
-- RealVNC 必須開放相容的標準 VNC 驗證與直接 TCP；專有雲端、企業驗證及所有版本組合不保證相容。
+- UltraVNC Viewer 與支援相容 RFB 及 VNC 密碼驗證的第三方 Viewer 可使用畫面與控制。系統音訊需搭配 VNC123-Viewer。
+- 第三方 Viewer 能否連入取決於版本與驗證政策。例如 RealVNC Connect v8 Viewer 的用戶端政策限制第三方 VNC Server。
 - 第三方 Viewer 選用標準傳統 VNC 路徑時，畫面未必加密；外網請搭配 VPN 或加密通道。
 - 音訊為 Windows 預設輸出裝置的系統聲音，沒有麥克風回傳。PCM16／48 kHz／雙聲道，
   約 1.54 Mbit/s 加傳輸開銷。音訊裝置重置或無裝置時會記錄原因並重試。

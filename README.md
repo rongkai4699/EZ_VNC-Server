@@ -7,7 +7,7 @@
 
 # VNC123-Server
 
-Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控制及與 VNC123-Viewer 配對的系統音訊。
+Windows x64 的可攜式遠端桌面服務，以 UltraVNC 1.8.3.1 為桌面核心，提供遠端畫面、鍵盤滑鼠控制。搭配 VNC123-Viewer 時，可在通過 VNC 驗證後自動傳送遠端 Windows 的系統播放聲音。
 
 **[下載 Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VNC123-Server-win-x64.zip)** · [Releases 與 SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [建置狀態](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
 
@@ -22,6 +22,19 @@ Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控
 - 使用 UltraVNC 桌面核心提供遠端畫面與輸入。
 - 與 VNC123-Viewer 配對時，可在通過 VNC 驗證後自動接收 Server 的系統播放聲音。
 - 透過 Windows 服務管理桌面與音訊，控制台提供啟動、停止、刪除服務及日誌。
+
+## UltraVNC 核心與用戶端相容性
+
+桌面畫面和輸入由官方 **UltraVNC 1.8.3.1** 核心（`winvnc.exe`）提供，VNC123 的 Windows 服務則處理對外 VNC 連線及音訊。 [UltraVNC 上游原始碼](https://github.com/ultravnc/UltraVNC/commit/92bb19b9eb01b043bf84172dfa493cd7b9341076)
+
+UltraVNC Viewer 與其他能協商標準 RFB 和 VNC 密碼驗證的用戶端可使用基本畫面與控制。第三方 Viewer 的相容性取決於版本、驗證和加密設定。VNC123 系統音訊功能需搭配 VNC123-Viewer。 [RFB 協定](https://datatracker.ietf.org/doc/html/rfc6143)
+
+## 系統音訊
+
+搭配 [VNC123-Viewer](https://github.com/s46991555/VNC123-Viewer) 且 Server 已啟用音訊時，Viewer 在 VNC 登入成功後自動播放遠端 Windows 的系統聲音。音訊為 Server 到 Viewer 的單向播放，來源是 Server 的預設輸出裝置。
+
+- 直接連線時，Viewer 須能連到 Server 的桌面 TCP 埠（預設 `5900`）與音訊 TCP 埠（預設 `5910`）。音訊埠會在驗證後自動告知 Viewer。
+- 經由 Gateway／Agent／UltraVNC Mode I Repeater 時，Viewer 從同一個 Gateway 入口分別開啟桌面和音訊連線。Repeater 須能連到 Server 的這兩個埠。
 
 ## 快速部署
 
