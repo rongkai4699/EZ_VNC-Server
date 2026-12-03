@@ -9,7 +9,7 @@
 
 A portable Windows x64 remote desktop server built on the UltraVNC 1.8.3.1 desktop engine. It provides screen sharing and keyboard and mouse control. With EZ_VNC-Viewer, it can also stream Windows system playback audio after VNC authentication.
 
-**[Download Windows x64](https://github.com/s46991555/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip)** · [Releases and SHA-256](https://github.com/s46991555/EZ_VNC-Server/releases) · [Build status](https://github.com/s46991555/EZ_VNC-Server/actions/workflows/release.yml)
+**[Download Windows x64](https://github.com/rongkai4699/EZ_VNC-Server/releases/latest/download/EZ_VNC-Server-win-x64.zip)** · [Releases and SHA-256](https://github.com/rongkai4699/EZ_VNC-Server/releases) · [Build status](https://github.com/rongkai4699/EZ_VNC-Server/actions/workflows/release.yml)
 
 ![EZ_VNC-Server window with the English language option selected](docs/screenshots/main-window.en.jpg)
 
@@ -29,7 +29,7 @@ UltraVNC Viewer and other viewers that negotiate standard RFB and VNC password a
 
 ## System audio
 
-When Server audio is enabled, [EZ_VNC-Viewer](https://github.com/s46991555/EZ_VNC-Viewer) plays audio from the remote Windows machine after successful VNC authentication. Audio is a one-way stream from the Server's default playback device to the Viewer.
+When Server audio is enabled, [EZ_VNC-Viewer](https://github.com/rongkai4699/EZ_VNC-Viewer) plays audio from the remote Windows machine after successful VNC authentication. Audio is a one-way stream from the Server's default playback device to the Viewer.
 
 - On direct connections, the Viewer needs access to the Server's desktop TCP port (default `5900`) and audio TCP port (default `5910`). The Server advertises the audio port after authentication.
 - Through Gateway, Agent, and UltraVNC Mode I Repeater, the Viewer opens separate desktop and audio connections through the same Gateway entry point. The Repeater needs access to both Server ports.
@@ -61,10 +61,10 @@ The desktop application is in [Source/Suite](Source/Suite), with the UltraVNC na
 
 ## Related projects
 
-[EZ_VNC-Agent](https://github.com/s46991555/EZ_VNC-Agent) · [EZ_VNC-Gateway](https://github.com/s46991555/EZ_VNC-Gateway) · [EZ_VNC-Viewer](https://github.com/s46991555/EZ_VNC-Viewer)
+[EZ_VNC-Agent](https://github.com/rongkai4699/EZ_VNC-Agent) · [EZ_VNC-Gateway](https://github.com/rongkai4699/EZ_VNC-Gateway) · [EZ_VNC-Viewer](https://github.com/rongkai4699/EZ_VNC-Viewer)
 
 ## License and attribution
 
-EZ_VNC's own code is licensed under the **GNU General Public License, version 3 only (GPL-3.0-only)**. Commercial use, modification, and redistribution are allowed. Preserve the copyright and license notices when redistributing and provide Corresponding Source as required by GPLv3. The original project author is **rongkai** (`s46991555`). Third-party components retain their applicable licenses. [License](LICENSE) · [Attribution and third-party notices](NOTICE)
+EZ_VNC's own code is licensed under the **GNU General Public License, version 3 only (GPL-3.0-only)**. Commercial use, modification, and redistribution are allowed. Preserve the copyright and license notices when redistributing and provide Corresponding Source as required by GPLv3. The original project author is **rongkai** (`rongkai4699`). Third-party components retain their applicable licenses. [License](LICENSE) · [Attribution and third-party notices](NOTICE)
 
 The Windows ZIP includes `LICENSE`, `NOTICE`, and `SOURCE-CODE.txt`. GitHub Releases provide source downloads for the matching version and source archives for the bundled native components. UltraVNC and its derivative components retain their upstream GPLv3 terms. Other dependency notices are included in the ZIP under `Licenses/`.
