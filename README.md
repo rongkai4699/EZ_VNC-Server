@@ -9,7 +9,7 @@
 
 Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控制及與 VNC123-Viewer 配對的系統音訊。
 
-**[下載 Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VncServer-win-x64.zip)** · [Releases 與 SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [建置狀態](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
+**[下載 Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VNC123-Server-win-x64.zip)** · [Releases 與 SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [建置狀態](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
 
 ![Server 管理介面顯示服務狀態、IP、VNC 埠、密碼欄位及音訊埠](docs/screenshots/main-window.jpg)
 
@@ -26,7 +26,7 @@ Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控
 ## 快速部署
 
 1. 解壓縮完整資料夾，將 `config.example.json` 複製為 `config.json`。
-2. 在 `config.json` 設定專用的 VNC 密碼，執行 `VncServer.exe`，再依 Windows UAC 提示啟動服務。
+2. 在 `config.json` 設定專用的 VNC 密碼，執行 `VNC123-Server.exe`，再依 Windows UAC 提示啟動服務。
 3. 從 VNC123-Viewer 新增 Server 主機及 VNC 連線埠，使用剛設定的密碼連線。
 
 | 連線 | 預設 TCP 埠 |

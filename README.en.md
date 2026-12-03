@@ -9,7 +9,7 @@
 
 A portable Windows x64 VNC desktop server for remote display, keyboard and mouse control, and system audio when paired with VNC123-Viewer.
 
-**[Download Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VncServer-win-x64.zip)** · [Releases and SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [Build status](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
+**[Download Windows x64](https://github.com/s46991555/VNC123-Server/releases/latest/download/VNC123-Server-win-x64.zip)** · [Releases and SHA-256](https://github.com/s46991555/VNC123-Server/releases) · [Build status](https://github.com/s46991555/VNC123-Server/actions/workflows/release.yml)
 
 ![VNC123-Server window with the English language option selected](docs/screenshots/main-window.en.jpg)
 
@@ -24,7 +24,7 @@ Choose **繁體中文** or **English** from the top-right menu. Traditional Chin
 ## Quick start
 
 1. Extract the full ZIP and copy `config.example.json` to `config.json`.
-2. Set your VNC password in `config.json`, open `VncServer.exe`, and approve the Windows UAC prompt when starting the service.
+2. Set your VNC password in `config.json`, open `VNC123-Server.exe`, and approve the Windows UAC prompt when starting the service.
 3. In VNC123-Viewer, add the Server hostname and VNC port, then connect with the password you set.
 
 | Connection | Default TCP port |
