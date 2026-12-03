@@ -1,0 +1,8 @@
+{
+  "Role": "S",
+  "VncPort": 5900,
+  "AudioPort": 5910,
+  "AudioEnabled": true,
+  "AudioListen": "0.0.0.0",
+  "Password": ""
+}
