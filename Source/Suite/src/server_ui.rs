@@ -15,7 +15,9 @@ use windows_sys::Win32::{
 const START: usize = 101;
 const DELETE: usize = 102;
 const LOG: usize = 103;
+const ABOUT: usize = 104;
 const DONE: u32 = WM_APP + 1;
+const TITLE: &str = "EZ_VNC-Server";
 struct Form {
     hwnd: HWND,
     tray: server_tray::Tray,
@@ -43,6 +45,7 @@ struct Form {
     log: HWND,
     field_labels: [HWND; 3],
     language_selector: HWND,
+    about: HWND,
     running: bool,
     busy: bool,
 }
@@ -75,6 +78,7 @@ impl Form {
             log: null_mut(),
             field_labels: [null_mut(); 3],
             language_selector: null_mut(),
+            about: null_mut(),
             running: false,
             busy: false,
         })
@@ -152,7 +156,7 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
         0,
         px(20),
         px(18),
-        px(276),
+        px(190),
         px(34),
         0,
         f.title_font,
@@ -162,7 +166,7 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
         "COMBOBOX",
         "",
         WS_TABSTOP | CBS_DROPDOWNLIST as u32,
-        px(300),
+        px(214),
         px(18),
         px(120),
         px(120),
@@ -170,6 +174,18 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
         f.font,
     );
     language::initialize_selector(f.language_selector);
+    f.about = ui::control(
+        hwnd,
+        "BUTTON",
+        t("關於", "About"),
+        WS_TABSTOP,
+        px(342),
+        px(18),
+        px(78),
+        px(32),
+        ABOUT,
+        f.font,
+    );
     ui::control(
         hwnd,
         "STATIC",
@@ -435,6 +451,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
                         }
                         ui::set(f.delete, t("刪除服務", "Delete service"));
                         ui::set(f.log, t("日誌", "Logs"));
+                        ui::set(f.about, t("關於", "About"));
                         refresh_ip(f);
                         refresh(f);
                         InvalidateRect(hwnd, null(), 1);
@@ -448,6 +465,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
                         ),
                     ),
                 }
+                return 0;
+            }
+            if id == ABOUT && (w >> 16) as u32 == BN_CLICKED {
+                ui::show_about(hwnd, TITLE);
                 return 0;
             }
             if id == LOG {
@@ -580,7 +601,7 @@ fn run_mode(spec: AppSpec, hidden: bool) -> Result<(), String> {
         form.probe = form.spec.custom_name && std::env::args().any(|arg| arg == "--tray-probe");
         let hwnd = ui::window(
             "VncSuiteServer",
-            "EZ_VNC-Server",
+            TITLE,
             style::px(440, dpi),
             style::px(316, dpi),
             null_mut(),
