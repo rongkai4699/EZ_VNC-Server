@@ -1,4 +1,4 @@
-VNC Server 0.4.26 — Windows x64 可攜測試版
+VNC123-Server 0.4.26 — Windows x64 可攜測試版
 
 0.4.26.1 連接埠占用處理
 

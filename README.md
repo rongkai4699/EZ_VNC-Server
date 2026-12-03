@@ -1,4 +1,4 @@
-# VncServer
+# VNC123-Server
 
 Windows x64 的 VNC 桌面及音訊服務。
 
