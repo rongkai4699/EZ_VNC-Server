@@ -580,7 +580,7 @@ fn run_mode(spec: AppSpec, hidden: bool) -> Result<(), String> {
         form.probe = form.spec.custom_name && std::env::args().any(|arg| arg == "--tray-probe");
         let hwnd = ui::window(
             "VncSuiteServer",
-            "VNC123-Server",
+            "EZ_VNC-Server",
             style::px(440, dpi),
             style::px(316, dpi),
             null_mut(),

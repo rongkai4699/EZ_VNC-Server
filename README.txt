@@ -1,4 +1,4 @@
-VNC123-Server 0.4.26 — Windows x64 可攜測試版
+EZ_VNC-Server 0.4.26 — Windows x64 可攜測試版
 
 0.4.26.1 連接埠占用處理
 
@@ -28,7 +28,7 @@ Windows 系統程序、共用或關鍵服務，以及無法確認的占用者會
 0.4.19 加入銅金色 Server 系統匣圖示，並在表單上方顯示 VNC Server 標題。
 服務執行中時，點擊圖示即可開啟管理器；關閉視窗會隱藏到系統匣，服務繼續執行。
 停止服務後圖示移除；如果管理器已隱藏，背景管理器也會退出。
-再次執行 VNC123-Server.exe 會還原同一個管理器，不會重複建立視窗或圖示。
+再次執行 EZ_VNC-Server.exe 會還原同一個管理器，不會重複建立視窗或圖示。
 服務啟動時會為已登入的使用者啟動圖示；同時註冊登入後的背景圖示啟動項。
 刪除服務會一併移除該啟動項。Explorer 重新啟動後會自動重新加入圖示。
 服務維持原有自動啟動；系統匣由登入使用者的程序顯示，不依賴服務直接顯示 UI。
@@ -45,7 +45,7 @@ IP 更新不會覆蓋尚未套用的密碼或埠號。密碼仍維持明碼顯�
 0.4.17 配合 Viewer 管理器及連線視窗的單一執行個體更新，Server 功能維持原有行為。
 
 0.4.16 加入原創銅金色 VNC 螢幕／主機機櫃圖示。
-圖示內嵌於 VNC123-Server.exe，啟動介面、標題列與工作列可直接使用，無須額外圖示檔。
+圖示內嵌於 EZ_VNC-Server.exe，啟動介面、標題列與工作列可直接使用，無須額外圖示檔。
 採用與 Viewer 一致的造型語言，以配色和機櫃／游標區分角色。
 第三方桌面核心與其內建介面維持官方版本。
 
@@ -92,7 +92,7 @@ IP 更新不會覆蓋尚未套用的密碼或埠號。密碼仍維持明碼顯�
 升級時先停止服務，保留現有 config.json 與 Data，再更新程式檔；避免重建既有憑證。
 
 快速使用
-1. 攜帶整個資料夾，雙擊 VNC123-Server.exe，不需要安裝 .NET 或 Rust。
+1. 攜帶整個資料夾，雙擊 EZ_VNC-Server.exe，不需要安裝 .NET 或 Rust。
 2. 首次開啟時，若缺少 config.json，程式會建立設定並產生隨機 VNC 密碼。密碼欄可改為 1–8 個 ASCII 字元；留空保留原密碼。
 3. 按「啟動」並完成管理員授權，密碼會以明碼寫入 config.json 的 Password 欄位。
 4. 在新版自製 VncViewer 新增本機 IP／網域與 VNC 連接埠，正常輸入 VNC 密碼即可。
@@ -119,14 +119,14 @@ IP 更新不會覆蓋尚未套用的密碼或埠號。密碼仍維持明碼顯�
 網路與相容性
 - 對外 VNC 預設 TCP 5900；音訊預設 TCP 5910，由握手自動告知 Viewer，Viewer 不需填音訊埠。
 - 直接連線需讓 Viewer 可以連到上述兩個對外埠。也可以透過現有 Gateway／Agent／Mode I Repeater。
-- UltraVNC Viewer 與支援相容 RFB 及 VNC 密碼驗證的第三方 Viewer 可使用畫面與控制。系統音訊需搭配 VNC123-Viewer。
+- UltraVNC Viewer 與支援相容 RFB 及 VNC 密碼驗證的第三方 Viewer 可使用畫面與控制。系統音訊需搭配 EZ_VNC-Viewer。
 - 第三方 Viewer 能否連入取決於版本與驗證政策。例如 RealVNC Connect v8 Viewer 的用戶端政策限制第三方 VNC Server。
 - 第三方 Viewer 選用標準傳統 VNC 路徑時，畫面未必加密；外網請搭配 VPN 或加密通道。
 - 音訊為 Windows 預設輸出裝置的系統聲音，沒有麥克風回傳。PCM16／48 kHz／雙聲道，
   約 1.54 Mbit/s 加傳輸開銷。音訊裝置重置或無裝置時會記錄原因並重試。
 
 檔案與記錄
-保留 VNC123-Server.exe、config.json、Core、Licenses；首次啟動會建立 Data 的憑證私鑰及 Core 設定。
+保留 EZ_VNC-Server.exe、config.json、Core、Licenses；首次啟動會建立 Data 的憑證私鑰及 Core 設定。
 config.json 的 Password 是明碼；不再保存 PasswordHex 或 AudioToken。
 舊版 PasswordHex 可自動轉換為明碼，保留原有自訂密碼。原生 UltraVNC 的 Core INI 仍由程式產生其所需格式。
 Logs 的文字記錄每檔最多 5 MiB，含目前檔保留 5 份；不儲存畫面或音訊內容。
