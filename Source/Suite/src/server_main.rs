@@ -17,6 +17,7 @@ mod audio;
 mod book;
 mod elevation;
 mod l10n;
+mod language;
 mod logging;
 mod manager;
 mod manager_style;
@@ -39,6 +40,7 @@ fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let result = (|| -> Result<(), String> {
         let mut spec = AppSpec::load(&args)?;
+        crate::language::initialize(&spec.dir);
         if args.iter().any(|v| v == "--service") {
             return service::dispatch(spec);
         }

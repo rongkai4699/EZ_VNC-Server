@@ -125,7 +125,8 @@ pub fn write_ini(spec: &AppSpec) -> Result<(), String> {
     let name = core(spec).name;
     let port = spec.port("CorePort", 5902)?;
     let pass = password_hex(&stored_password(&spec.config)?)?;
-    let ini=format!("[admin]\r\nUseRegistry=0\r\nLanguage=zhtw\r\nAuthRequired=1\r\nUseDSMPlugin=0\r\nSecure=0\r\nSocketConnect=1\r\nHTTPConnect=0\r\nAutoPortSelect=0\r\nPortNumber={port}\r\nDisableTrayIcon=1\r\nRemoveWallpaper=0\r\nAllowLoopback=1\r\nLoopbackOnly=1\r\nInputsEnabled=1\r\nFileTransferEnabled=1\r\nFTUserImpersonation=1\r\nQuerySetting=2\r\nDebugMode=0\r\nUseIpv6=0\r\n[ultravnc]\r\npasswd={pass}\r\n");
+    let language = crate::language::t("zhtw", "en");
+    let ini=format!("[admin]\r\nUseRegistry=0\r\nLanguage={language}\r\nAuthRequired=1\r\nUseDSMPlugin=0\r\nSecure=0\r\nSocketConnect=1\r\nHTTPConnect=0\r\nAutoPortSelect=0\r\nPortNumber={port}\r\nDisableTrayIcon=1\r\nRemoveWallpaper=0\r\nAllowLoopback=1\r\nLoopbackOnly=1\r\nInputsEnabled=1\r\nFileTransferEnabled=1\r\nFTUserImpersonation=1\r\nQuerySetting=2\r\nDebugMode=0\r\nUseIpv6=0\r\n[ultravnc]\r\npasswd={pass}\r\n");
     fs::create_dir_all(spec.dir.join("Core")).map_err(|e| e.to_string())?;
     for file in ["ultravnc.ini".to_owned(), format!("{name}.ini")] {
         fs::write(spec.dir.join("Core").join(file), &ini).map_err(|e| e.to_string())?;

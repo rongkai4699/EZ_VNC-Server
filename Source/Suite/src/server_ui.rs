@@ -1,6 +1,9 @@
 use crate::{
-    app::*, elevation, manager, manager_style as style, native_ui as ui, server_addresses,
-    server_control as control, server_tray,
+    app::*,
+    elevation,
+    language::{self, t},
+    manager, manager_style as style, native_ui as ui, server_addresses, server_control as control,
+    server_tray,
 };
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
@@ -37,6 +40,9 @@ struct Form {
     audio_port: HWND,
     start: HWND,
     delete: HWND,
+    log: HWND,
+    field_labels: [HWND; 3],
+    language_selector: HWND,
     running: bool,
     busy: bool,
 }
@@ -66,6 +72,9 @@ impl Form {
             audio_port: null_mut(),
             start: null_mut(),
             delete: null_mut(),
+            log: null_mut(),
+            field_labels: [null_mut(); 3],
+            language_selector: null_mut(),
             running: false,
             busy: false,
         })
@@ -119,6 +128,14 @@ unsafe fn refresh_ip(form: &Form) {
         ui::set(form.ip, &value);
     }
 }
+fn field_labels() -> [&'static str; 3] {
+    [
+        t("VNC 埠", "VNC port"),
+        t("密碼", "Password"),
+        t("音訊埠", "Audio port"),
+    ]
+}
+
 unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
     let px = |n| style::px(n, f.dpi);
     f.font = ui::font_named(px(16), false, "Microsoft JhengHei UI");
@@ -135,11 +152,24 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
         0,
         px(20),
         px(18),
-        px(400),
+        px(276),
         px(34),
         0,
         f.title_font,
     );
+    f.language_selector = ui::control(
+        hwnd,
+        "COMBOBOX",
+        "",
+        WS_TABSTOP | CBS_DROPDOWNLIST as u32,
+        px(300),
+        px(18),
+        px(120),
+        px(120),
+        language::SELECTOR_ID,
+        f.font,
+    );
+    language::initialize_selector(f.language_selector);
     ui::control(
         hwnd,
         "STATIC",
@@ -175,11 +205,8 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
             .unwrap_or_else(|_| control::DEFAULT_PASSWORD.into()),
         f.spec.port("AudioPort", 5910).unwrap_or(5910).to_string(),
     ];
-    for (index, (label, y)) in [("VNC 埠", 126), ("密碼", 168), ("音訊埠", 210)]
-        .into_iter()
-        .enumerate()
-    {
-        ui::control(
+    for (index, (label, y)) in field_labels().into_iter().zip([126, 168, 210]).enumerate() {
+        f.field_labels[index] = ui::control(
             hwnd,
             "STATIC",
             label,
@@ -220,9 +247,9 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
         );
     }
     for (id, label, x, width) in [
-        (START, "啟動", 20, 128),
-        (DELETE, "刪除服務", 156, 128),
-        (LOG, "日誌", 292, 128),
+        (START, t("啟動", "Start"), 20, 128),
+        (DELETE, t("刪除服務", "Delete service"), 156, 128),
+        (LOG, t("日誌", "Logs"), 292, 128),
     ] {
         let button = ui::control(
             hwnd,
@@ -240,6 +267,8 @@ unsafe fn create_controls(hwnd: HWND, f: &mut Form) {
             f.start = button;
         } else if id == DELETE {
             f.delete = button;
+        } else {
+            f.log = button;
         }
     }
     style::children(hwnd);
@@ -262,14 +291,21 @@ unsafe fn refresh(form: &mut Form) {
         ui::set(
             form.status,
             if d && a {
-                "● 已啟動"
+                t("● 已啟動", "● Running")
             } else if form.running {
-                "● 部分服務執行中"
+                t("● 部分服務執行中", "● Partially running")
             } else {
-                "● 已停止"
+                t("● 已停止", "● Stopped")
             },
         );
-        ui::set(form.start, if form.running { "停止" } else { "啟動" });
+        ui::set(
+            form.start,
+            if form.running {
+                t("停止", "Stop")
+            } else {
+                t("啟動", "Start")
+            },
+        );
         let pending = [desktop.state, audio.state]
             .iter()
             .any(|s| *s == SERVICE_START_PENDING || *s == SERVICE_STOP_PENDING);
@@ -287,7 +323,7 @@ unsafe fn refresh(form: &mut Form) {
         }
     } else {
         form.status_color = 0x008080ef;
-        ui::set(form.status, "狀態讀取失敗");
+        ui::set(form.status, t("狀態讀取失敗", "Status unavailable"));
     }
     InvalidateRect(form.status, null(), 1);
     probe(form);
@@ -391,6 +427,29 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
         }
         WM_COMMAND => {
             let id = w & 0xffff;
+            if id == language::SELECTOR_ID && (w >> 16) as u32 == CBN_SELCHANGE {
+                match language::change_selection(&f.spec.dir, f.language_selector) {
+                    Ok(true) => {
+                        for (label, value) in f.field_labels.into_iter().zip(field_labels()) {
+                            ui::set(label, value);
+                        }
+                        ui::set(f.delete, t("刪除服務", "Delete service"));
+                        ui::set(f.log, t("日誌", "Logs"));
+                        refresh_ip(f);
+                        refresh(f);
+                        InvalidateRect(hwnd, null(), 1);
+                    }
+                    Ok(false) => {}
+                    Err(error) => ui::message(
+                        "VNC Server",
+                        &format!(
+                            "{} {error}",
+                            t("無法儲存語言設定。", "Could not save the display language.")
+                        ),
+                    ),
+                }
+                return 0;
+            }
             if id == LOG {
                 ui::open_logs(&f.spec);
                 return 0;
@@ -441,7 +500,9 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
             refresh(f);
             let spec = f.spec.clone();
             let window = hwnd as isize;
+            let language = language::current();
             std::thread::spawn(move || {
+                language::set_current(language);
                 let result = elevation::execute(&spec, action, request.as_deref());
                 if let Some(id) = request {
                     let _ = std::fs::remove_file(spec.dir.join(format!("Data/Requests/{id}.dat")));

@@ -1,3 +1,4 @@
+use crate::language::t;
 use std::{collections::HashSet, net::Ipv4Addr, ptr::null};
 use windows_sys::Win32::{
     Foundation::{ERROR_BUFFER_OVERFLOW, ERROR_NO_DATA, NO_ERROR},
@@ -12,8 +13,8 @@ pub fn display(config: &serde_json::Value) -> String {
     }
     match ipv4() {
         Ok(addresses) if !addresses.is_empty() => addresses.join("\r\n"),
-        Ok(_) => "無可用 IP".into(),
-        Err(_) => "IP 讀取失敗".into(),
+        Ok(_) => t("無可用 IP", "No IP address available").into(),
+        Err(_) => t("IP 讀取失敗", "Cannot read IP addresses").into(),
     }
 }
 

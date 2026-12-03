@@ -1,3 +1,10 @@
+<div align="right">
+<details>
+<summary>Language · 繁體中文</summary>
+<a href="README.md">繁體中文</a> · <a href="README.en.md">English</a>
+</details>
+</div>
+
 # VNC123-Server
 
 Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控制及與 VNC123-Viewer 配對的系統音訊。
@@ -7,6 +14,8 @@ Windows x64 的可攜式 VNC 桌面服務，支援遠端畫面、鍵盤滑鼠控
 ![Server 管理介面顯示服務狀態、IP、VNC 埠、密碼欄位及音訊埠](docs/screenshots/main-window.jpg)
 
 *畫面中的 IP 和密碼為示範值。*
+
+表單右上角可選擇 **繁體中文** 或 **English**。預設為繁體中文，切換後會自動儲存並在下次開啟時套用。升級時可保留 `Data/ui-language.txt` 以沿用設定。
 
 ## 功能
 
