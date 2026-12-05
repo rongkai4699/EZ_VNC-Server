@@ -1,4 +1,7 @@
-use crate::app::*;
+use crate::{
+    app::*,
+    connection_notifications::{Notice, Publisher},
+};
 use std::{
     ptr::{null, null_mut},
     sync::{
@@ -124,7 +127,16 @@ fn run(spec: &AppSpec, stop: HANDLE) -> Result<(), String> {
     let flag = stopping.clone();
     let audio_spec = spec.clone();
     let (tx, rx) = std::sync::mpsc::channel();
-    let worker = std::thread::spawn(move || crate::rfb::suite(audio_spec, flag, false, tx));
+    let mut notices = match Publisher::new() {
+        Ok(publisher) => Some(publisher),
+        Err(error) => {
+            spec.log(&error);
+            None
+        }
+    };
+    let (events, receiver) = std::sync::mpsc::sync_channel(64);
+    let events = notices.is_some().then_some(events);
+    let worker = std::thread::spawn(move || crate::rfb::suite(audio_spec, flag, false, tx, events));
     match rx.recv_timeout(std::time::Duration::from_secs(20)) {
         Ok(Ok(())) => {}
         Ok(Err(error)) => {
@@ -147,6 +159,13 @@ fn run(spec: &AppSpec, stop: HANDLE) -> Result<(), String> {
     loop {
         if unsafe { WaitForSingleObject(stop, 500) } != WAIT_TIMEOUT || worker.is_finished() {
             break;
+        }
+        if let Some(publisher) = &mut notices {
+            let mut language = None;
+            for event in receiver.try_iter() {
+                let language = *language.get_or_insert_with(|| crate::language::load(&spec.dir));
+                publisher.publish(Notice { event, language });
+            }
         }
         tray.tick(spec);
     }

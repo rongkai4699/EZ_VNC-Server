@@ -8,7 +8,7 @@ use std::{
     net::{Shutdown, TcpListener, TcpStream},
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        mpsc::Sender,
+        mpsc::{Sender, SyncSender},
         Arc,
     },
     time::Duration,
@@ -17,6 +17,7 @@ pub const SUITE_SECURITY: u8 = 249;
 // UltraVNC uses a pseudo-authentication step to advertise file transfer/chat.
 // It returns Continue, then asks for the actual password authentication.
 const ULTRA_VNC: u8 = 17;
+const VNC_AUTH: u8 = 2;
 const AUTH_CONTINUE: [u8; 4] = [0xff; 4];
 const SUITE_MAGIC: &[u8; 8] = b"VNSUITE2";
 #[derive(Serialize, Deserialize, Default)]
@@ -34,6 +35,27 @@ pub struct Negotiated {
     pub pin: String,
     pub audio: Option<AudioSession>,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConnectionEvent {
+    Connected,
+    Disconnected,
+}
+
+// Only create a guard after the native engine has accepted the password.
+struct Authenticated<'a>(Option<&'a SyncSender<ConnectionEvent>>);
+impl<'a> Authenticated<'a> {
+    fn new(events: Option<&'a SyncSender<ConnectionEvent>>) -> Self {
+        Self(events.filter(|events| events.try_send(ConnectionEvent::Connected).is_ok()))
+    }
+}
+impl Drop for Authenticated<'_> {
+    fn drop(&mut self) {
+        if let Some(events) = self.0 {
+            let _ = events.try_send(ConnectionEvent::Disconnected);
+        }
+    }
+}
+
 fn types(stream: &mut impl Read) -> Result<Vec<u8>, String> {
     let mut count = [0];
     stream.read_exact(&mut count).map_err(|e| e.to_string())?;
@@ -53,6 +75,7 @@ pub fn serve(
     stop: Arc<AtomicBool>,
     tickets: Arc<Tickets>,
     ready: Sender<Result<(), String>>,
+    events: Option<SyncSender<ConnectionEvent>>,
 ) -> Result<(), String> {
     let setup = (|| -> Result<_, String> {
         let listener = TcpListener::bind((
@@ -91,9 +114,10 @@ pub fn serve(
                     config.clone(),
                     count.clone(),
                 );
+                let events = events.clone();
                 workers.push((
                     std::thread::spawn(move || {
-                        if let Err(e) = server_peer(socket, &p, s, t, c) {
+                        if let Err(e) = server_peer(socket, &p, s, t, c, events.as_ref()) {
                             p.log(&format!("VNC transport closed: {e}"));
                         }
                         n.fetch_sub(1, Ordering::SeqCst);
@@ -120,12 +144,43 @@ pub fn serve(
     }
     Ok(())
 }
+fn native_peer(
+    mut client: TcpStream,
+    mut core: TcpStream,
+    mut selected: u8,
+    stop: Arc<AtomicBool>,
+    events: Option<&SyncSender<ConnectionEvent>>,
+) -> Result<(), String> {
+    if selected == ULTRA_VNC {
+        let status = wire::transfer::<4>(&mut core, &mut client)?;
+        if status != AUTH_CONTINUE {
+            return wire::plain(client, core, stop);
+        }
+        let offered = types(&mut core)?;
+        send_types(&mut client, &offered)?;
+        if offered.is_empty() {
+            return wire::plain(client, core, stop);
+        }
+        selected = wire::transfer::<1>(&mut client, &mut core)?[0];
+    }
+    let _session = if selected == VNC_AUTH {
+        wire::transfer::<16>(&mut core, &mut client)?;
+        wire::transfer::<16>(&mut client, &mut core)?;
+        let result = wire::transfer::<4>(&mut core, &mut client)?;
+        (result == [0; 4]).then(|| Authenticated::new(events))
+    } else {
+        None
+    };
+    wire::plain(client, core, stop)
+}
+
 fn server_peer(
     mut client: TcpStream,
     spec: &AppSpec,
     stop: Arc<AtomicBool>,
     tickets: Arc<Tickets>,
     config: Arc<rustls::ServerConfig>,
+    events: Option<&SyncSender<ConnectionEvent>>,
 ) -> Result<(), String> {
     let mut core = TcpStream::connect(("127.0.0.1", spec.port("CorePort", 5902)?))
         .map_err(|e| e.to_string())?;
@@ -133,12 +188,24 @@ fn server_peer(
     core.set_read_timeout(Some(Duration::from_secs(10))).ok();
     wire::transfer::<12>(&mut core, &mut client)?;
     let version = wire::transfer::<12>(&mut client, &mut core)?;
-    if &version != b"RFB 003.008\n" {
-        return wire::plain(client, core, stop);
+    match &version {
+        b"RFB 003.003\n" => {
+            let selected = u32::from_be_bytes(wire::transfer::<4>(&mut core, &mut client)?);
+            if selected == u32::from(VNC_AUTH) {
+                return native_peer(client, core, VNC_AUTH, stop, events);
+            }
+            return wire::plain(client, core, stop);
+        }
+        b"RFB 003.007\n" | b"RFB 003.008\n" => {}
+        _ => return wire::plain(client, core, stop),
     }
     let native = types(&mut core)?;
     let mut offered = native.clone();
-    if native.contains(&2) && offered.len() < 255 && !offered.contains(&SUITE_SECURITY) {
+    if &version == b"RFB 003.008\n"
+        && native.contains(&VNC_AUTH)
+        && offered.len() < 255
+        && !offered.contains(&SUITE_SECURITY)
+    {
         offered.push(SUITE_SECURITY)
     }
     send_types(&mut client, &offered)?;
@@ -154,7 +221,7 @@ fn server_peer(
             return Err("Unsupported security type".into());
         }
         core.write_all(&selected).map_err(|e| e.to_string())?;
-        return wire::plain(client, core, stop);
+        return native_peer(client, core, selected[0], stop, events);
     }
     // Preserve the backend's UltraVNC identity when the suite terminates TLS.
     // Otherwise the backend never learns that its client supports extensions.
@@ -165,7 +232,7 @@ fn server_peer(
         if status != AUTH_CONTINUE {
             return Err("Invalid UltraVNC capability continuation".into());
         }
-        if !types(&mut core)?.contains(&2) {
+        if !types(&mut core)?.contains(&VNC_AUTH) {
             return Err("Native engine does not allow VNCAuth".into());
         }
     }
@@ -181,13 +248,14 @@ fn server_peer(
         .set_read_timeout(Some(Duration::from_secs(120)))
         .ok();
     tls.write_all(SUITE_MAGIC).map_err(|e| e.to_string())?;
-    core.write_all(&[2]).map_err(|e| e.to_string())?;
+    core.write_all(&[VNC_AUTH]).map_err(|e| e.to_string())?;
     wire::transfer::<16>(&mut core, &mut tls)?;
     wire::transfer::<16>(&mut tls, &mut core)?;
     let result = wire::transfer::<4>(&mut core, &mut tls)?;
     if result != [0; 4] {
         return wire::tls(tls.conn.into(), tls.sock, core, stop);
     }
+    let _session = Authenticated::new(events);
     let active = Arc::new(AtomicBool::new(true));
     let meta = if spec.config["AudioEnabled"].as_bool().unwrap_or(true) {
         Metadata {
@@ -310,11 +378,12 @@ pub fn suite(
     stop: Arc<AtomicBool>,
     synthetic: bool,
     ready: Sender<Result<(), String>>,
+    events: Option<SyncSender<ConnectionEvent>>,
 ) -> Result<(), String> {
     let tickets = Arc::new(Tickets::default());
     let (tx, rx) = std::sync::mpsc::channel();
     let (p, s, t, r) = (spec.clone(), stop.clone(), tickets.clone(), tx.clone());
-    let video = std::thread::spawn(move || serve(p, s, t, r));
+    let video = std::thread::spawn(move || serve(p, s, t, r, events));
     let audio = if spec.config["AudioEnabled"].as_bool().unwrap_or(true) {
         let (p, s) = (spec.clone(), stop.clone());
         Some(std::thread::spawn(move || {
@@ -360,4 +429,197 @@ pub fn suite(
         worker.join().map_err(|_| "Audio transport panicked")??;
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustls::pki_types::PrivatePkcs8KeyDer;
+    use std::{sync::mpsc, thread};
+
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Method {
+        Legacy,
+        Standard,
+        UltraVnc,
+        Suite,
+    }
+
+    fn read<const N: usize>(stream: &mut impl Read) -> [u8; N] {
+        let mut data = [0; N];
+        stream.read_exact(&mut data).unwrap();
+        data
+    }
+
+    fn exercise(method: Method, accepted: bool) {
+        let front = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let backend = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let address = front.local_addr().unwrap();
+        let spec = AppSpec {
+            dir: Default::default(),
+            exe: Default::default(),
+            role: "S".into(),
+            name: "Fixture".into(),
+            title: "Fixture".into(),
+            custom_name: true,
+            config: serde_json::json!({"CorePort":backend.local_addr().unwrap().port(),"AudioEnabled":false}),
+        };
+        let (events, rx) = mpsc::sync_channel(8);
+        let certificate =
+            rcgen::generate_simple_self_signed(vec!["vnc-audio.local".into()]).unwrap();
+        let config = rustls::ServerConfig::builder()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![certificate.cert.der().clone()],
+                PrivatePkcs8KeyDer::from(certificate.key_pair.serialize_der()).into(),
+            )
+            .unwrap();
+        let relay = thread::spawn(move || {
+            let (socket, _) = front.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            server_peer(
+                socket,
+                &spec,
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(Tickets::default()),
+                Arc::new(config),
+                Some(&events),
+            )
+            .unwrap();
+        });
+        let core = thread::spawn(move || {
+            let (mut socket, _) = backend.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            socket.write_all(b"RFB 003.008\n").unwrap();
+            let version = read::<12>(&mut socket);
+            assert_eq!(
+                &version,
+                match method {
+                    Method::Legacy => b"RFB 003.003\n",
+                    Method::Standard => b"RFB 003.007\n",
+                    _ => b"RFB 003.008\n",
+                }
+            );
+            if method == Method::Legacy {
+                socket
+                    .write_all(&u32::from(VNC_AUTH).to_be_bytes())
+                    .unwrap();
+            } else if matches!(method, Method::UltraVnc | Method::Suite) {
+                send_types(&mut socket, &[ULTRA_VNC, VNC_AUTH]).unwrap();
+                assert_eq!(read::<1>(&mut socket), [ULTRA_VNC]);
+                socket.write_all(&AUTH_CONTINUE).unwrap();
+                send_types(&mut socket, &[VNC_AUTH]).unwrap();
+                assert_eq!(read::<1>(&mut socket), [VNC_AUTH]);
+            } else {
+                send_types(&mut socket, &[VNC_AUTH]).unwrap();
+                assert_eq!(read::<1>(&mut socket), [VNC_AUTH]);
+            }
+            socket.write_all(&[41; 16]).unwrap();
+            assert_eq!(read::<16>(&mut socket), [8; 16]);
+            socket
+                .write_all(&u32::from(!accepted).to_be_bytes())
+                .unwrap();
+            if accepted {
+                assert_eq!(read::<1>(&mut socket), [1]);
+                socket.write_all(b"desktop").unwrap();
+            }
+            let _ = socket.read(&mut [0]);
+        });
+        let mut client = TcpStream::connect(address).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        assert_eq!(&read::<12>(&mut client), b"RFB 003.008\n");
+        client
+            .write_all(match method {
+                Method::Legacy => b"RFB 003.003\n",
+                Method::Standard => b"RFB 003.007\n",
+                _ => b"RFB 003.008\n",
+            })
+            .unwrap();
+        if method == Method::Legacy {
+            assert_eq!(
+                u32::from_be_bytes(read::<4>(&mut client)),
+                u32::from(VNC_AUTH)
+            );
+        } else {
+            let offered = types(&mut client).unwrap();
+            let selected = match method {
+                Method::UltraVnc => ULTRA_VNC,
+                Method::Suite => SUITE_SECURITY,
+                _ => VNC_AUTH,
+            };
+            assert!(offered.contains(&selected));
+            client.write_all(&[selected]).unwrap();
+            if method == Method::UltraVnc {
+                assert_eq!(read::<4>(&mut client), AUTH_CONTINUE);
+                assert_eq!(types(&mut client).unwrap(), [VNC_AUTH]);
+                client.write_all(&[VNC_AUTH]).unwrap();
+            }
+        }
+
+        fn complete(
+            client: &mut (impl Read + Write),
+            rx: &mpsc::Receiver<ConnectionEvent>,
+            accepted: bool,
+            suite: bool,
+        ) {
+            assert_eq!(read::<16>(client), [41; 16]);
+            assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Empty));
+            client.write_all(&[8; 16]).unwrap();
+            client.flush().unwrap();
+            assert_eq!(u32::from_be_bytes(read::<4>(client)), u32::from(!accepted));
+            if accepted {
+                assert_eq!(
+                    rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+                    ConnectionEvent::Connected
+                );
+                if suite {
+                    let length = u32::from_be_bytes(read::<4>(client)) as usize;
+                    let mut bytes = vec![0; length];
+                    client.read_exact(&mut bytes).unwrap();
+                    let metadata: Metadata = serde_json::from_slice(&bytes).unwrap();
+                    assert!(metadata.audio_port.is_none());
+                }
+                client.write_all(&[1]).unwrap();
+                client.flush().unwrap();
+                assert_eq!(&read::<7>(client), b"desktop");
+            }
+        }
+
+        if method == Method::Suite {
+            let mut tls = audio::client_tls(client).unwrap();
+            assert_eq!(&read::<8>(&mut tls), SUITE_MAGIC);
+            complete(&mut tls, &rx, accepted, true);
+        } else {
+            complete(&mut client, &rx, accepted, false);
+            drop(client);
+        }
+        if accepted {
+            assert_eq!(
+                rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+                ConnectionEvent::Disconnected
+            );
+        }
+        relay.join().unwrap();
+        core.join().unwrap();
+        assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+    }
+
+    #[test]
+    fn reports_only_authenticated_connections_for_native_and_tls_clients() {
+        for method in [
+            Method::Legacy,
+            Method::Standard,
+            Method::UltraVnc,
+            Method::Suite,
+        ] {
+            exercise(method, true);
+            exercise(method, false);
+        }
+    }
 }

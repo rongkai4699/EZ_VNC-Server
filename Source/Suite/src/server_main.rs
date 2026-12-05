@@ -16,6 +16,7 @@ mod ad_access {
 }
 mod audio;
 mod book;
+mod connection_notifications;
 mod elevation;
 mod installed;
 mod l10n;
@@ -73,6 +74,7 @@ fn main() {
                 std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 true,
                 tx,
+                None,
             );
         }
         if let Some(i) = args.iter().position(|v| v == "--manage") {

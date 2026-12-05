@@ -1,5 +1,6 @@
 use crate::{
     app::*,
+    connection_notifications::Cursor,
     elevation,
     language::{self, t},
     manager, manager_style as style, native_ui as ui, server_addresses, server_control as control,
@@ -21,6 +22,7 @@ const TITLE: &str = "EZ_VNC-Server";
 struct Form {
     hwnd: HWND,
     tray: server_tray::Tray,
+    notices: Cursor,
     taskbar_created: u32,
     hidden: bool,
     installed_manager: bool,
@@ -29,6 +31,7 @@ struct Form {
     seen_active: bool,
     startup_deadline: std::time::Instant,
     probe: bool,
+    notices_sent: [u64; 2],
     spec: AppSpec,
     font: HFONT,
     title_font: HFONT,
@@ -56,6 +59,7 @@ impl Form {
         Box::new(Self {
             hwnd: null_mut(),
             tray: server_tray::Tray::new(null_mut()),
+            notices: Cursor::default(),
             taskbar_created: 0,
             hidden: false,
             installed_manager: false,
@@ -64,6 +68,7 @@ impl Form {
             seen_active: false,
             startup_deadline: std::time::Instant::now() + std::time::Duration::from_secs(30),
             probe: false,
+            notices_sent: [0; 2],
             spec,
             dpi,
             font: null_mut(),
@@ -113,7 +118,8 @@ unsafe fn probe(form: &Form) {
         let folder = form.spec.dir.join("Logs");
         let _ = std::fs::create_dir_all(&folder);
         let value = serde_json::json!({"window":form.hwnd as usize, "visible":IsWindowVisible(form.hwnd)!=0,
-            "icon":form.tray.present(), "active":form.active, "pid":std::process::id()});
+            "icon":form.tray.present(), "active":form.active, "pid":std::process::id(),
+            "login_notices":form.notices_sent[0], "disconnect_notices":form.notices_sent[1]});
         let _ = std::fs::write(folder.join("tray-probe.json"), value.to_string());
     }
 }
@@ -340,6 +346,14 @@ unsafe fn refresh(form: &mut Form) {
             a || audio.state == SERVICE_START_PENDING || audio.state == SERVICE_STOP_PENDING;
         form.seen_active |= form.active;
         form.tray.sync(form.active && !form.installed_manager);
+        if form.tray.present() {
+            for notice in form.notices.poll(audio.pid) {
+                if form.tray.connection_notice(notice) && form.probe {
+                    let disconnected = notice.event == crate::rfb::ConnectionEvent::Disconnected;
+                    form.notices_sent[usize::from(disconnected)] += 1;
+                }
+            }
+        }
         ui::enable(form.start, !form.busy && !pending);
         ui::enable(
             form.delete,

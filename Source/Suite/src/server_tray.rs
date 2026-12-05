@@ -1,4 +1,7 @@
-use crate::{app::wide, native_ui};
+use crate::{
+    app::wide, connection_notifications::Notice, language::Language, native_ui,
+    rfb::ConnectionEvent,
+};
 use windows_sys::Win32::{
     Foundation::*,
     UI::{Shell::*, WindowsAndMessaging::*},
@@ -61,6 +64,29 @@ impl Tray {
     pub fn present(&self) -> bool {
         self.added
     }
+    pub fn connection_notice(&self, notice: Notice) -> bool {
+        if !self.added {
+            return false;
+        }
+        let text = match (notice.event, notice.language) {
+            (ConnectionEvent::Connected, Language::TraditionalChinese) => "遠端使用者已登入 VNC。",
+            (ConnectionEvent::Disconnected, Language::TraditionalChinese) => {
+                "遠端使用者已斷開 VNC 連線。"
+            }
+            (ConnectionEvent::Connected, Language::English) => "A remote user signed in to VNC.",
+            (ConnectionEvent::Disconnected, Language::English) => {
+                "A remote user disconnected from VNC."
+            }
+        };
+        let mut data = self.data();
+        data.uFlags = NIF_INFO;
+        data.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
+        let title = wide("EZ_VNC-Server");
+        let text = wide(text);
+        data.szInfoTitle[..title.len()].copy_from_slice(&title);
+        data.szInfo[..text.len()].copy_from_slice(&text);
+        (self.notify)(NIM_MODIFY, &data)
+    }
     pub fn remove(&mut self) {
         if self.added {
             (self.notify)(NIM_DELETE, &self.data());
@@ -117,5 +143,44 @@ mod tests {
         assert!(tray.present());
         tray.remove();
         assert!(!tray.present());
+    }
+
+    #[test]
+    fn connection_notices_submit_localized_win32_balloon_text() {
+        thread_local! { static TEXTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) }; }
+        let mut tray = Tray::new(null_mut());
+        tray.notify = |message, data| {
+            if message == NIM_MODIFY {
+                assert_eq!(data.uFlags, NIF_INFO);
+                assert_eq!(data.dwInfoFlags, NIIF_INFO | NIIF_NOSOUND);
+                let len = data.szInfo.iter().position(|&c| c == 0).unwrap();
+                TEXTS.with(|texts| {
+                    texts
+                        .borrow_mut()
+                        .push(String::from_utf16_lossy(&data.szInfo[..len]))
+                });
+            }
+            true
+        };
+        let login = Notice {
+            event: ConnectionEvent::Connected,
+            language: Language::TraditionalChinese,
+        };
+        assert!(!tray.connection_notice(login));
+        tray.sync(true);
+        assert!(tray.connection_notice(login));
+        assert!(tray.connection_notice(Notice {
+            event: ConnectionEvent::Disconnected,
+            language: Language::English
+        }));
+        TEXTS.with(|texts| {
+            assert_eq!(
+                *texts.borrow(),
+                [
+                    "遠端使用者已登入 VNC。",
+                    "A remote user disconnected from VNC."
+                ]
+            )
+        });
     }
 }

@@ -20,6 +20,7 @@ Choose **繁體中文** or **English** from the top-right menu. Traditional Chin
 ## Features
 
 - The UltraVNC core provides remote desktop display and keyboard and mouse input.
+- Windows displays a notification on the server desktop after a VNC login succeeds and when that session disconnects. Notifications use the Server's selected display language and follow Windows notification settings.
 - When paired with EZ_VNC-Viewer, the Server can send system audio after VNC authentication.
 - The control panel starts, stops, and removes the Windows services and opens logs.
 

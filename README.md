@@ -22,6 +22,7 @@ Windows x64 的可攜式遠端桌面服務，以 UltraVNC 1.8.3.1 為桌面核�
 ## 功能
 
 - 使用 UltraVNC 桌面核心提供遠端畫面與輸入。
+- VNC 登入成功或連線中斷時，在伺服器端 Windows 桌面的右下角顯示通知。通知使用 Server 的語言設定，並遵循 Windows 通知設定。
 - 與 EZ_VNC-Viewer 配對時，可在通過 VNC 驗證後自動接收 Server 的系統播放聲音。
 - 透過 Windows 服務管理桌面與音訊，控制台提供啟動、停止、刪除服務及日誌。
 
